@@ -159,6 +159,7 @@ func serve(host string, port int, dataDir, certFile, keyFile string) {
 	app.SetPanelPort(port)
 	app.StartAds(ctx)
 	app.StartRadar(ctx)
+	app.StartTelegramBot(ctx)
 	addr := net.JoinHostPort(host, strconv.Itoa(port))
 	// Automatic HTTPS for the panel's and status pages' own domains. It stays
 	// off until it is turned on under Settings → Domains & HTTPS.
