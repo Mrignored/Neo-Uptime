@@ -412,7 +412,7 @@ func (s *Server) handleTelegramBotUpdate(ctx context.Context, client *http.Clien
 	switch {
 	case first == "/start" || first == "/help":
 		keyboard := telegramInlineKeyboard{InlineKeyboard: [][]telegramInlineButton{{
-			{Text: "📊 بررسی وضعیت", CallbackData: "status:0"},
+			{Text: "بررسی وضعیت", CallbackData: "status:0"},
 		}}}
 		payload := map[string]any{
 			"chat_id":      chatID,
@@ -546,7 +546,7 @@ func (s *Server) telegramStatus(ctx context.Context, page int) (string, telegram
 		b.WriteString("━━━━━━━━━━━━━━━━━━\n")
 		fmt.Fprintf(&b, "نمایش %s تا %s از %s مانیتور\n", telegramDigits(strconv.Itoa(start+1)), telegramDigits(strconv.Itoa(end)), telegramDigits(strconv.Itoa(len(items))))
 	}
-	fmt.Fprintf(&b, "🕒 آخرین به‌روزرسانی: %s", telegramDigits(time.Now().Format("15:04:05")))
+	fmt.Fprintf(&b, "🕒 آخرین به‌روزرسانی: %s", telegramDigits(time.Now().In(func() *time.Location { loc, err := time.LoadLocation("Asia/Tehran"); if err != nil { return time.FixedZone("IRST", 12600) }; return loc }()).Format("15:04:05")))
 	return b.String(), telegramStatusKeyboard(page, pages)
 }
 
