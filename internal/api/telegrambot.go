@@ -412,7 +412,7 @@ func (s *Server) handleTelegramBotUpdate(ctx context.Context, client *http.Clien
 	switch {
 	case first == "/start" || first == "/help":
 		keyboard := telegramInlineKeyboard{InlineKeyboard: [][]telegramInlineButton{{
-			{Text: "بررسی وضعیت", CallbackData: "status:0"},
+			{Text: "📊 بررسی وضعیت", CallbackData: "status:0"},
 		}}}
 		payload := map[string]any{
 			"chat_id":      chatID,
