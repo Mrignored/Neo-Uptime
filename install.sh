@@ -21,7 +21,7 @@
 #                     or filtered, e.g. --mirror https://ghproxy.example.com/
 set -euo pipefail
 
-REPO="neoauroraproject/Neo-Uptime"
+REPO="Mrignored/Neo-Uptime"
 BIN="/usr/local/bin/neo-uptime"
 CLI="/usr/local/bin/neouptime"
 DATA_DIR="/var/lib/neo-uptime"
