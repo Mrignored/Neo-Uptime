@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Neo Uptime installer and manager.
 #
-#   bash <(curl -fsSL https://raw.githubusercontent.com/neoauroraproject/Neo-Uptime/main/install.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/Mrignored/Neo-Uptime/main/install.sh)
 #
 # On a new server it installs Neo Uptime and the `neouptime` command. Where it
 # is already installed, `neouptime` (or this script again) shows a menu: update,
@@ -394,12 +394,34 @@ fetch_text() {
 }
 
 latest_version() {
-  local v=""
-  v="$(fetch_text "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/' || true)"
-  if [ -z "$v" ] && command -v curl >/dev/null 2>&1; then
-    # The API is rate-limited per address; the redirect of /releases/latest is not.
-    v="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" 2>/dev/null | sed -E 's#.*/tag/##' || true)"
+  local v="" resolved=""
+
+  # Prefer the GitHub API. It returns a tag_name such as "v1.6.2".
+  v="$(fetch_text "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
+    | sed -nE 's/^[[:space:]]*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' \
+    | head -n1 || true)"
+
+  # Never accept a URL, a release page, or arbitrary API error text as a tag.
+  if [[ ! "$v" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
+    v=""
   fi
+
+  if [ -z "$v" ] && command -v curl >/dev/null 2>&1; then
+    # The API can be rate-limited. Follow the /releases/latest redirect, but
+    # accept only a real /releases/tag/<tag> destination. If no release exists,
+    # GitHub stays on /releases and this deliberately returns an empty version.
+    resolved="$(curl -fsSIL --connect-timeout 15 -o /dev/null -w '%{url_effective}' \
+      "https://github.com/$REPO/releases/latest" 2>/dev/null || true)"
+
+    if [[ "$resolved" =~ /releases/tag/([^/?#]+)$ ]]; then
+      v="${BASH_REMATCH[1]}"
+    fi
+  fi
+
+  if [[ ! "$v" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
+    v=""
+  fi
+
   printf '%s' "$v"
 }
 
@@ -436,6 +458,10 @@ do_install() {
     [ -n "$VERSION" ] || die "could not determine the latest version — pass --version vX.Y.Z"
   fi
   case "$VERSION" in v*) ;; *) VERSION="v$VERSION" ;; esac
+  # Guard the download path against malformed values (for example, a GitHub
+  # releases page URL accidentally returned instead of a version tag).
+  [[ "$VERSION" =~ ^v[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]] \
+    || die "invalid release version '$VERSION' — expected a tag such as v1.6.2"
 
   local current=""
   installed && current="$(current_version)"
