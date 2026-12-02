@@ -385,7 +385,11 @@ func (s *Server) handleTelegramChats(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	cl := &http.Client{Transport: tr, Timeout: 20 * time.Second}
-	req, _ := http.NewRequestWithContext(r.Context(), http.MethodGet, base+"/bot"+strings.TrimSpace(in.BotToken)+"/getUpdates?limit=100", nil)
+	token := strings.TrimSpace(in.BotToken)
+	req, _ := http.NewRequestWithContext(r.Context(), http.MethodGet, base+"/bot"+token+"/getUpdates?limit=100", nil)
+	pollLock := s.telegramPollLock(token)
+	pollLock.Lock()
+	defer pollLock.Unlock()
 	resp, err := cl.Do(req)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "could not reach Telegram: "+shortErr(err))
@@ -409,16 +413,26 @@ func (s *Server) handleTelegramChats(w http.ResponseWriter, r *http.Request) {
 	chats := []map[string]any{}
 	for _, u := range out.Result {
 		for _, c := range []*tgChat{chatOf(u.Message), chatOf(u.ChannelPost), chatOf(u.MyChatMember)} {
-			if c == nil || seen[c.ID] {
+			if c == nil {
+				continue
+			}
+			s.rememberTelegramChat(token, *c)
+			if seen[c.ID] {
 				continue
 			}
 			seen[c.ID] = true
-			name := strings.TrimSpace(c.Title + " " + c.FirstName + " " + c.LastName)
-			if c.Username != "" {
-				name += " (@" + c.Username + ")"
-			}
-			chats = append(chats, map[string]any{"id": fmt.Sprint(c.ID), "type": c.Type, "name": strings.TrimSpace(name)})
+			chats = append(chats, telegramChatChoice(*c))
 		}
+	}
+	// The status bot may already have consumed these updates with its polling
+	// offset. Keep recent chat IDs so Find chats continues to work while the
+	// interactive bot is running.
+	for _, c := range s.cachedTelegramChats(token) {
+		if seen[c.ID] {
+			continue
+		}
+		seen[c.ID] = true
+		chats = append(chats, telegramChatChoice(c))
 	}
 	writeJSON(w, chats)
 }
@@ -441,6 +455,14 @@ func chatOf(v *tgWrap) *tgChat {
 		return nil
 	}
 	return &v.Chat
+}
+
+func telegramChatChoice(c tgChat) map[string]any {
+	name := strings.TrimSpace(c.Title + " " + c.FirstName + " " + c.LastName)
+	if c.Username != "" {
+		name += " (@" + c.Username + ")"
+	}
+	return map[string]any{"id": fmt.Sprint(c.ID), "type": c.Type, "name": strings.TrimSpace(name)}
 }
 
 func shortErr(err error) string {
