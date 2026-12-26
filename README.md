@@ -38,7 +38,7 @@
 روی یک سرور لینوکس (اوبونتو، دبیان و …) با کاربر root این دستور را بزنید:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/neoauroraproject/Neo-Uptime/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Mrignored/Neo-Uptime/main/install.sh)
 ```
 
 پورت را می‌پرسد (با Enter همان `7788` می‌ماند). بعد آدرس `http://IP-سرور:7788` را در مرورگر باز کنید و حساب مدیر را بسازید.
